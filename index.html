@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quadratic Funding - Interactive Explainer</title>
+  <meta name="description" content="An interactive explainer for quadratic funding - a mathematically optimal mechanism for funding public goods.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #09090b; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+    .glass { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+    .tab-btn { background: transparent; border: none; color: #71717a; font-family: 'Inter', sans-serif; font-weight: 500; font-size: 14px; padding: 12px 20px; cursor: pointer; transition: all 0.2s ease; border-radius: 8px; }
+    .tab-btn:hover { color: #a1a1aa; background: rgba(255,255,255,0.05); }
+    .tab-btn.active { color: #fafafa; background: rgba(255,255,255,0.1); }
+    .slider { -webkit-appearance: none; width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; outline: none; }
+    .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: #fafafa; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .funding-bar { transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    input[type="number"] { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #fafafa; padding: 6px 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px; width: 56px; text-align: center; }
+    input[type="number"]:focus { outline: none; border-color: rgba(255,255,255,0.3); }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { color: #93c5fd; text-decoration: underline; }
+    .metric-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 16px; text-align: center; }
+    .step-number { width: 32px; height: 32px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; color: #fff; }
+    .info-card { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 20px; }
+    .formula-display { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 16px 24px; font-family: 'JetBrains Mono', monospace; text-align: center; }
+    @media (max-width: 800px) {
+      .main-grid { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const QuadraticFundingSimulator = () => {
+      const [matchingPool, setMatchingPool] = useState(10000);
+      const [activeTab, setActiveTab] = useState('simulation');
+      
+      const initialProjects = [
+        { id: 1, name: 'Community Garden', emoji: '🌻', description: 'Transform the vacant lot on Oak Street into a vibrant community garden with raised beds and gathering space.', color: '#22c55e' },
+        { id: 2, name: 'Playground Renovation', emoji: '🎠', description: 'Upgrade aging playground equipment, add accessibility features, and install soft-fall surfacing.', color: '#f59e0b' },
+        { id: 3, name: 'Street Lighting', emoji: '💡', description: 'Install energy-efficient solar-powered lights along main walking paths for safety.', color: '#3b82f6' },
+        { id: 4, name: 'Block Party Fund', emoji: '🎉', description: 'Annual neighborhood celebration with food, live music, and community activities.', color: '#ec4899' },
+      ];
+
+      const initialNeighbors = [
+        { id: 1, name: 'Maria', avatar: 'M', budget: 100, role: 'Teacher' },
+        { id: 2, name: 'James', avatar: 'J', budget: 50, role: 'Retired' },
+        { id: 3, name: 'Aisha', avatar: 'A', budget: 75, role: 'Nurse' },
+        { id: 4, name: 'Chen', avatar: 'C', budget: 200, role: 'Engineer' },
+        { id: 5, name: 'Rosa', avatar: 'R', budget: 25, role: 'Student' },
+        { id: 6, name: 'Dev', avatar: 'D', budget: 150, role: 'Designer' },
+      ];
+
+      const [contributions, setContributions] = useState({});
+
+      const getContribution = (neighborId, projectId) => contributions[`${neighborId}-${projectId}`] || 0;
+
+      const setContribution = (neighborId, projectId, amount) => {
+        const neighbor = initialNeighbors.find(n => n.id === neighborId);
+        const currentTotal = Object.entries(contributions)
+          .filter(([key]) => key.startsWith(`${neighborId}-`))
+          .reduce((sum, [key, val]) => key === `${neighborId}-${projectId}` ? sum : sum + val, 0);
+        const maxAllowed = neighbor.budget - currentTotal;
+        const clampedAmount = Math.min(Math.max(0, amount), maxAllowed);
+        setContributions(prev => ({ ...prev, [`${neighborId}-${projectId}`]: clampedAmount }));
+      };
+
+      const calculateResults = useMemo(() => {
+        const projectResults = initialProjects.map(project => {
+          const projectContributions = initialNeighbors.map(neighbor => getContribution(neighbor.id, project.id)).filter(c => c > 0);
+          const directFunding = projectContributions.reduce((sum, c) => sum + c, 0);
+          const sumOfSqrts = projectContributions.reduce((sum, c) => sum + Math.sqrt(c), 0);
+          const quadraticScore = sumOfSqrts * sumOfSqrts;
+          return { ...project, directFunding, quadraticScore, sumOfSqrts, contributorCount: projectContributions.length, contributions: projectContributions };
+        });
+        const totalQuadraticScore = projectResults.reduce((sum, p) => sum + p.quadraticScore, 0);
+        return projectResults.map(project => ({
+          ...project,
+          matchedFunding: totalQuadraticScore > 0 ? (project.quadraticScore / totalQuadraticScore) * matchingPool : 0,
+          totalFunding: project.directFunding + (totalQuadraticScore > 0 ? (project.quadraticScore / totalQuadraticScore) * matchingPool : 0),
+          matchingShare: totalQuadraticScore > 0 ? (project.quadraticScore / totalQuadraticScore) * 100 : 0
+        }));
+      }, [contributions, matchingPool]);
+
+      const getNeighborSpent = (neighborId) => Object.entries(contributions).filter(([key]) => key.startsWith(`${neighborId}-`)).reduce((sum, [, val]) => sum + val, 0);
+      const maxTotalFunding = Math.max(...calculateResults.map(p => p.totalFunding), 1);
+      const totalDirectContributions = calculateResults.reduce((sum, p) => sum + p.directFunding, 0);
+
+      return (
+        <div style={{ minHeight: '100vh', background: '#09090b', fontFamily: '"Inter", -apple-system, sans-serif', color: '#fafafa' }}>
+          <header style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', padding: '32px 0' }}>
+            <div className="container">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                <div style={{ background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)', padding: '8px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+                  Interactive Explainer
+                </div>
+              </div>
+              <h1 style={{ fontSize: 'clamp(36px, 5vw, 56px)', fontWeight: '700', margin: '0 0 16px 0', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+                Quadratic Funding
+              </h1>
+              <p style={{ fontSize: '18px', color: '#a1a1aa', maxWidth: '640px', margin: 0, lineHeight: 1.6 }}>
+                A mathematically optimal mechanism for funding public goods that amplifies the voice of the many over the few.
+              </p>
+            </div>
+          </header>
+
+          <nav style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', position: 'sticky', top: 0, background: 'rgba(9,9,11,0.9)', backdropFilter: 'blur(12px)', zIndex: 100 }}>
+            <div className="container" style={{ display: 'flex', gap: '8px', padding: '12px 24px' }}>
+              <button className={`tab-btn ${activeTab === 'simulation' ? 'active' : ''}`} onClick={() => setActiveTab('simulation')}>Simulation</button>
+              <button className={`tab-btn ${activeTab === 'howItWorks' ? 'active' : ''}`} onClick={() => setActiveTab('howItWorks')}>How It Works</button>
+              <button className={`tab-btn ${activeTab === 'deepDive' ? 'active' : ''}`} onClick={() => setActiveTab('deepDive')}>Deep Dive</button>
+            </div>
+          </nav>
+
+          <main className="container" style={{ padding: '40px 24px 80px' }}>
+            {activeTab === 'simulation' && (
+              <>
+                <div className="glass" style={{ borderRadius: '16px', padding: '28px 32px', marginBottom: '32px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '24px' }}>
+                    <div>
+                      <div style={{ fontSize: '12px', fontFamily: '"JetBrains Mono", monospace', color: '#71717a', letterSpacing: '0.1em', marginBottom: '6px', textTransform: 'uppercase' }}>Matching Pool</div>
+                      <div style={{ fontSize: '42px', fontWeight: '700', background: 'linear-gradient(135deg, #fafafa, #a1a1aa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.02em' }}>${matchingPool.toLocaleString()}</div>
+                    </div>
+                    <div style={{ flex: '1', minWidth: '240px', maxWidth: '400px' }}>
+                      <input type="range" className="slider" min="1000" max="50000" step="1000" value={matchingPool} onChange={(e) => setMatchingPool(Number(e.target.value))} />
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontFamily: '"JetBrains Mono", monospace', color: '#52525b', marginTop: '8px' }}>
+                        <span>$1,000</span><span>$50,000</span>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: '12px', color: '#71717a', marginBottom: '4px' }}>Direct Contributions</div>
+                      <div style={{ fontSize: '24px', fontWeight: '600', fontFamily: '"JetBrains Mono", monospace', color: '#22c55e' }}>${totalDirectContributions.toLocaleString()}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="main-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 400px) 1fr', gap: '32px' }}>
+                  <div className="glass" style={{ borderRadius: '16px', padding: '24px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+                      <h2 style={{ fontSize: '14px', fontFamily: '"JetBrains Mono", monospace', color: '#a1a1aa', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, fontWeight: '500' }}>Community Members</h2>
+                      <span style={{ fontSize: '12px', color: '#52525b', fontFamily: '"JetBrains Mono", monospace' }}>{initialNeighbors.length} neighbors</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {initialNeighbors.map(neighbor => {
+                        const spent = getNeighborSpent(neighbor.id);
+                        const remaining = neighbor.budget - spent;
+                        return (
+                          <div key={neighbor.id} style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.04)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: `linear-gradient(135deg, hsl(${neighbor.id * 50}, 60%, 50%), hsl(${neighbor.id * 50 + 30}, 60%, 40%))`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '600', fontSize: '16px' }}>{neighbor.avatar}</div>
+                                <div>
+                                  <div style={{ fontWeight: '600', fontSize: '15px' }}>{neighbor.name}</div>
+                                  <div style={{ fontSize: '12px', color: '#71717a' }}>{neighbor.role}</div>
+                                </div>
+                              </div>
+                              <div style={{ textAlign: 'right' }}>
+                                <div style={{ fontSize: '13px', fontFamily: '"JetBrains Mono", monospace', color: remaining > 0 ? '#22c55e' : '#ef4444', fontWeight: '500' }}>${remaining}</div>
+                                <div style={{ fontSize: '11px', color: '#52525b' }}>of ${neighbor.budget}</div>
+                              </div>
+                            </div>
+                            <div style={{ height: '3px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px', marginBottom: '14px', overflow: 'hidden' }}>
+                              <div style={{ height: '100%', width: `${(spent / neighbor.budget) * 100}%`, background: 'linear-gradient(90deg, #22c55e, #16a34a)', transition: 'width 0.3s ease' }} />
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
+                              {initialProjects.map(project => (
+                                <div key={project.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                                  <span style={{ fontSize: '18px' }}>{project.emoji}</span>
+                                  <input type="number" min="0" max={remaining + getContribution(neighbor.id, project.id)} value={getContribution(neighbor.id, project.id) || ''} placeholder="0" onChange={(e) => setContribution(neighbor.id, project.id, Number(e.target.value) || 0)} />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    <h2 style={{ fontSize: '14px', fontFamily: '"JetBrains Mono", monospace', color: '#a1a1aa', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, fontWeight: '500' }}>Community Projects</h2>
+                    {calculateResults.map(project => (
+                      <div key={project.id} className="glass" style={{ borderRadius: '16px', padding: '24px', borderLeft: `3px solid ${project.color}` }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', marginBottom: '20px' }}>
+                          <div style={{ width: '48px', height: '48px', background: `${project.color}15`, borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', flexShrink: 0 }}>{project.emoji}</div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: '600', fontSize: '18px', marginBottom: '4px' }}>{project.name}</div>
+                            <div style={{ fontSize: '14px', color: '#71717a', lineHeight: 1.5 }}>{project.description}</div>
+                          </div>
+                        </div>
+                        <div style={{ marginBottom: '20px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#71717a', marginBottom: '8px' }}>
+                            <span>Funding breakdown</span>
+                            <span style={{ fontFamily: '"JetBrains Mono", monospace' }}>${project.totalFunding.toFixed(0)}</span>
+                          </div>
+                          <div style={{ height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden', display: 'flex' }}>
+                            <div className="funding-bar" style={{ height: '100%', width: `${(project.directFunding / maxTotalFunding) * 100}%`, background: project.color, opacity: 0.5 }} />
+                            <div className="funding-bar" style={{ height: '100%', width: `${(project.matchedFunding / maxTotalFunding) * 100}%`, background: project.color }} />
+                          </div>
+                          <div style={{ display: 'flex', gap: '16px', marginTop: '8px', fontSize: '11px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', background: project.color, opacity: 0.5, borderRadius: '2px' }} /><span style={{ color: '#71717a' }}>Direct</span></div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', background: project.color, borderRadius: '2px' }} /><span style={{ color: '#71717a' }}>Matched</span></div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+                          <div className="metric-card"><div style={{ fontSize: '11px', color: '#71717a', marginBottom: '4px' }}>Direct</div><div style={{ fontSize: '18px', fontWeight: '600', fontFamily: '"JetBrains Mono", monospace', color: project.color }}>${project.directFunding}</div></div>
+                          <div className="metric-card"><div style={{ fontSize: '11px', color: '#71717a', marginBottom: '4px' }}>Matched</div><div style={{ fontSize: '18px', fontWeight: '600', fontFamily: '"JetBrains Mono", monospace' }}>${project.matchedFunding.toFixed(0)}</div></div>
+                          <div className="metric-card"><div style={{ fontSize: '11px', color: '#71717a', marginBottom: '4px' }}>Contributors</div><div style={{ fontSize: '18px', fontWeight: '600', fontFamily: '"JetBrains Mono", monospace' }}>{project.contributorCount}</div></div>
+                          <div className="metric-card"><div style={{ fontSize: '11px', color: '#71717a', marginBottom: '4px' }}>QF Score</div><div style={{ fontSize: '18px', fontWeight: '600', fontFamily: '"JetBrains Mono", monospace' }}>{project.quadraticScore.toFixed(0)}</div></div>
+                        </div>
+                        {project.contributorCount > 0 && (
+                          <div style={{ marginTop: '16px', padding: '12px 16px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', fontFamily: '"JetBrains Mono", monospace', fontSize: '12px', color: '#a1a1aa' }}>
+                            <span style={{ color: '#71717a' }}>Formula: </span>({project.contributions.map((c, i) => (<span key={i}><span style={{ color: project.color }}>√{c}</span>{i < project.contributions.length - 1 ? ' + ' : ''}</span>))})² = <span style={{ color: '#fafafa' }}>{project.quadraticScore.toFixed(1)}</span> → <span style={{ color: '#22c55e' }}>{project.matchingShare.toFixed(1)}%</span> of pool
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="info-card" style={{ marginTop: '32px' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
+                    <div style={{ width: '40px', height: '40px', background: 'rgba(59, 130, 246, 0.2)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px', flexShrink: 0 }}>💡</div>
+                    <div>
+                      <h3 style={{ margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600' }}>Why This Matters</h3>
+                      <p style={{ margin: 0, lineHeight: 1.7, color: '#a1a1aa', fontSize: '15px' }}>
+                        Quadratic funding mathematically optimizes for <strong style={{ color: '#fafafa' }}>collective preference</strong>. 
+                        A project with <strong style={{ color: '#fafafa' }}>5 people contributing $10 each</strong> receives more matching than 
+                        one with <strong style={{ color: '#fafafa' }}>1 person contributing $100</strong>—because 
+                        <span style={{ fontFamily: '"JetBrains Mono", monospace', color: '#3b82f6' }}> (5 × √10)² ≈ 158</span> is greater than 
+                        <span style={{ fontFamily: '"JetBrains Mono", monospace', color: '#3b82f6' }}> (√100)² = 100</span>. Try it above!
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'howItWorks' && (
+              <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+                <section style={{ marginBottom: '48px' }}>
+                  <h2 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '16px' }}>What is Quadratic Funding?</h2>
+                  <p style={{ fontSize: '17px', color: '#a1a1aa', lineHeight: 1.8, marginBottom: '24px' }}>
+                    Quadratic Funding (QF) is a mathematically optimal mechanism for funding public goods in a democratic community. It was designed by <strong style={{ color: '#fafafa' }}>Vitalik Buterin</strong>, <strong style={{ color: '#fafafa' }}>Zoë Hitzig</strong>, and <strong style={{ color: '#fafafa' }}>E. Glen Weyl</strong> and first described in their 2018 paper <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3243656" target="_blank" rel="noopener noreferrer">"Liberal Radicalism: A Flexible Design For Philanthropic Matching Funds"</a>.
+                  </p>
+                  <p style={{ fontSize: '17px', color: '#a1a1aa', lineHeight: 1.8 }}>
+                    The core insight is that the <strong style={{ color: '#fafafa' }}>number of contributors</strong> matters more than the <strong style={{ color: '#fafafa' }}>amount contributed</strong>. This creates a funding mechanism that naturally surfaces what the community actually values, rather than what a few wealthy individuals prefer.
+                  </p>
+                </section>
+
+                <section style={{ marginBottom: '48px' }}>
+                  <h2 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '24px' }}>The Mathematics</h2>
+                  <div className="formula-display" style={{ marginBottom: '32px' }}>
+                    <div style={{ fontSize: '12px', color: '#71717a', marginBottom: '8px', letterSpacing: '0.1em' }}>QUADRATIC FUNDING FORMULA</div>
+                    <div style={{ fontSize: '28px', color: '#fafafa' }}>F<sub>p</sub> = ( Σ<sub>i</sub> √c<sub>i</sub> )²</div>
+                    <div style={{ fontSize: '13px', color: '#71717a', marginTop: '12px' }}>where c<sub>i</sub> is each individual contribution to project p</div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {[
+                      { step: 1, title: 'Collect Individual Contributions', desc: 'Community members contribute whatever amount they choose to projects they support. Even $1 contributions are meaningful.' },
+                      { step: 2, title: 'Take the Square Root of Each Contribution', desc: 'This is the key step. By taking square roots, large donations are "compressed" while small donations retain more value. A $100 donation becomes √100 = 10, while a $1 donation becomes √1 = 1.' },
+                      { step: 3, title: 'Sum All the Square Roots', desc: 'Add together all the square roots for a project. More contributors means a larger sum, even if individual amounts are small.' },
+                      { step: 4, title: 'Square the Sum', desc: 'Square the total to get the project\'s "quadratic score." This score determines what percentage of the matching pool the project receives.' },
+                      { step: 5, title: 'Distribute the Matching Pool', desc: 'Each project receives matching funds proportional to its quadratic score relative to all other projects.' }
+                    ].map(item => (
+                      <div key={item.step} style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
+                        <div className="step-number">{item.step}</div>
+                        <div>
+                          <h4 style={{ margin: '0 0 6px 0', fontSize: '16px', fontWeight: '600' }}>{item.title}</h4>
+                          <p style={{ margin: 0, color: '#a1a1aa', lineHeight: 1.6, fontSize: '15px' }}>{item.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section style={{ marginBottom: '48px' }}>
+                  <h2 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '24px' }}>Quadratic vs Traditional Matching</h2>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                    <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '12px', padding: '24px' }}>
+                      <h4 style={{ margin: '0 0 16px 0', color: '#ef4444', fontSize: '16px' }}>❌ Traditional 1:1 Matching</h4>
+                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '14px', marginBottom: '16px', padding: '12px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px' }}>
+                        <div style={{ marginBottom: '8px' }}><span style={{ color: '#71717a' }}>Project A:</span> 1 × $100 = <span style={{ color: '#ef4444' }}>$200 total</span></div>
+                        <div><span style={{ color: '#71717a' }}>Project B:</span> 10 × $10 = <span style={{ color: '#ef4444' }}>$200 total</span></div>
+                      </div>
+                      <p style={{ margin: 0, color: '#a1a1aa', fontSize: '14px', lineHeight: 1.6 }}>Both projects receive equal funding despite vastly different community support. One wealthy individual has the same influence as ten community members.</p>
+                    </div>
+                    <div style={{ background: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: '12px', padding: '24px' }}>
+                      <h4 style={{ margin: '0 0 16px 0', color: '#22c55e', fontSize: '16px' }}>✓ Quadratic Funding</h4>
+                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '14px', marginBottom: '16px', padding: '12px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px' }}>
+                        <div style={{ marginBottom: '8px' }}><span style={{ color: '#71717a' }}>Project A:</span> (√100)² = <span style={{ color: '#22c55e' }}>100 score</span></div>
+                        <div><span style={{ color: '#71717a' }}>Project B:</span> (10×√10)² ≈ <span style={{ color: '#22c55e' }}>1000 score</span></div>
+                      </div>
+                      <p style={{ margin: 0, color: '#a1a1aa', fontSize: '14px', lineHeight: 1.6 }}>Project B receives <strong style={{ color: '#fafafa' }}>10× more matching</strong> because it has broader community support. Democratic preferences are amplified.</p>
+                    </div>
+                  </div>
+                </section>
+
+                <section>
+                  <h2 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '24px' }}>Learn More</h2>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {[
+                      { title: 'WTF is Quadratic Funding?', url: 'https://wtfisqf.com', desc: 'Simple visual explainer by Gitcoin' },
+                      { title: 'Original Research Paper', url: 'https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3243656', desc: 'Liberal Radicalism by Buterin, Hitzig & Weyl' },
+                      { title: 'Gitcoin Grants', url: 'https://grants.gitcoin.co', desc: 'The largest implementation of QF, with $60M+ distributed' },
+                      { title: 'Quadratic Payments Primer', url: 'https://vitalik.eth.limo/general/2019/12/07/quadratic.html', desc: "Vitalik Buterin's blog post explaining QF and quadratic voting" },
+                      { title: 'RadicalxChange', url: 'https://www.radicalxchange.org', desc: 'Foundation advancing plural funding mechanisms' }
+                    ].map((resource, i) => (
+                      <a key={i} href={resource.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '10px', textDecoration: 'none' }}>
+                        <div><div style={{ fontWeight: '600', color: '#fafafa', marginBottom: '4px' }}>{resource.title}</div><div style={{ fontSize: '14px', color: '#71717a' }}>{resource.desc}</div></div>
+                        <div style={{ color: '#3b82f6', fontSize: '20px' }}>→</div>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {activeTab === 'deepDive' && (
+              <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+                <section style={{ marginBottom: '56px' }}>
+                  <h2 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '20px' }}>Why "Quadratic"?</h2>
+                  <p style={{ fontSize: '17px', color: '#a1a1aa', lineHeight: 1.8, marginBottom: '24px' }}>
+                    The term "quadratic" comes from the mathematical structure of the formula. When you sum square roots and then square the result, you create a <strong style={{ color: '#fafafa' }}>quadratic relationship</strong> between the number of contributors and the funding received.
+                  </p>
+                  <div className="formula-display" style={{ marginBottom: '24px' }}>
+                    <div style={{ fontSize: '13px', color: '#71717a', marginBottom: '12px' }}>If everyone contributes equally (amount = c):</div>
+                    <div style={{ fontSize: '22px', color: '#fafafa' }}>F = (n × √c)² = n² × c</div>
+                    <div style={{ fontSize: '13px', color: '#71717a', marginTop: '12px' }}>Funding grows with the <strong style={{ color: '#fafafa' }}>square</strong> of the number of contributors</div>
+                  </div>
+                  <p style={{ fontSize: '17px', color: '#a1a1aa', lineHeight: 1.8 }}>
+                    This means doubling the number of contributors <strong style={{ color: '#fafafa' }}>quadruples</strong> the matched funding—a powerful incentive for projects to build broad coalitions rather than seeking a few large donors.
+                  </p>
+                </section>
+
+                <section style={{ marginBottom: '56px' }}>
+                  <h2 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '20px' }}>The Public Goods Problem</h2>
+                  <p style={{ fontSize: '17px', color: '#a1a1aa', lineHeight: 1.8, marginBottom: '24px' }}>
+                    Public goods are things that benefit everyone but are difficult to fund through markets because they're <strong style={{ color: '#fafafa' }}>non-excludable</strong> (you can't stop people from using them) and <strong style={{ color: '#fafafa' }}>non-rivalrous</strong> (one person's use doesn't diminish another's).
+                  </p>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+                    {[{ emoji: '🌳', label: 'Parks' }, { emoji: '📚', label: 'Open Source' }, { emoji: '🔬', label: 'Research' }, { emoji: '🛡️', label: 'Infrastructure' }].map((item, i) => (
+                      <div key={i} style={{ padding: '20px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '12px', textAlign: 'center' }}>
+                        <div style={{ fontSize: '32px', marginBottom: '8px' }}>{item.emoji}</div>
+                        <div style={{ fontWeight: '600' }}>{item.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ fontSize: '17px', color: '#a1a1aa', lineHeight: 1.8 }}>
+                    Traditional funding mechanisms fail here. Markets underprovide public goods because individuals can free-ride on others' contributions. Governments can tax and spend, but may not reflect nuanced community preferences. Quadratic funding offers a <strong style={{ color: '#fafafa' }}>mathematically optimal middle ground</strong>.
+                  </p>
+                </section>
+
+                <section style={{ marginBottom: '56px' }}>
+                  <h2 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '20px' }}>Challenges & Solutions</h2>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {[
+                      { challenge: 'Sybil Attacks', desc: 'Bad actors could create many fake identities to inflate contributor counts.', solution: 'Identity verification (Gitcoin Passport, BrightID, Proof of Humanity), social graph analysis', link: 'https://passport.gitcoin.co' },
+                      { challenge: 'Collusion', desc: "Groups could coordinate to fund each other's projects, gaming the system.", solution: 'MACI (Minimal Anti-Collusion Infrastructure), pairwise coordination subsidies', link: 'https://maci.pse.dev' },
+                      { challenge: 'Matching Pool Limits', desc: 'The formula can request more matching than the pool contains.', solution: 'Capital-constrained QF (CLR), where matching is normalized to fit the available pool', link: null },
+                      { challenge: 'Plutocracy Risk', desc: 'Even with QF, wealthy contributors still have more influence.', solution: 'Contribution caps, connection-oriented cluster matching (measuring diversity of contributor social graphs)', link: 'https://www.radicalxchange.org/concepts/plural-funding/' }
+                    ].map((item, i) => (
+                      <div key={i} style={{ padding: '24px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '12px' }}>
+                        <h4 style={{ margin: '0 0 8px 0', fontSize: '17px', fontWeight: '600', color: '#f59e0b' }}>⚠️ {item.challenge}</h4>
+                        <p style={{ margin: '0 0 12px 0', color: '#a1a1aa', lineHeight: 1.6, fontSize: '15px' }}>{item.desc}</p>
+                        <div style={{ padding: '12px 16px', background: 'rgba(34, 197, 94, 0.08)', borderRadius: '8px', fontSize: '14px', color: '#a1a1aa' }}>
+                          <strong style={{ color: '#22c55e' }}>Solutions:</strong> {item.solution}
+                          {item.link && <span> — <a href={item.link} target="_blank" rel="noopener noreferrer">Learn more →</a></span>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section style={{ marginBottom: '56px' }}>
+                  <h2 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '20px' }}>Real-World Implementations</h2>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {[
+                      { name: 'Gitcoin Grants', stat: '$60M+ distributed', desc: 'The largest QF implementation, funding open-source software and Ethereum ecosystem projects since 2019.', url: 'https://grants.gitcoin.co' },
+                      { name: 'clr.fund', stat: 'On-chain QF', desc: 'Permissionless, trustless QF protocol using zk-SNARKs for anti-collusion. Runs entirely on Ethereum.', url: 'https://clr.fund' },
+                      { name: 'Optimism RetroPGF', stat: '$100M+ allocated', desc: 'Retroactive public goods funding for the Optimism ecosystem, combining QF principles with retroactive evaluation.', url: 'https://app.optimism.io/retropgf' },
+                      { name: 'Downtown Stimulus', stat: 'City-level QF', desc: 'Boulder, Colorado ran a QF experiment to fund local businesses and community projects.', url: 'https://downtownstimulus.com' }
+                    ].map((item, i) => (
+                      <a key={i} href={item.url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', padding: '24px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '12px', textDecoration: 'none' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                          <h4 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#fafafa' }}>{item.name}</h4>
+                          <span style={{ fontSize: '12px', fontFamily: '"JetBrains Mono", monospace', color: '#22c55e', background: 'rgba(34, 197, 94, 0.15)', padding: '4px 10px', borderRadius: '20px' }}>{item.stat}</span>
+                        </div>
+                        <p style={{ margin: 0, color: '#a1a1aa', lineHeight: 1.6, fontSize: '15px' }}>{item.desc}</p>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+
+                <section>
+                  <h2 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '20px' }}>Beyond QF: Plural Funding</h2>
+                  <p style={{ fontSize: '17px', color: '#a1a1aa', lineHeight: 1.8, marginBottom: '24px' }}>
+                    <strong style={{ color: '#fafafa' }}>Plural Funding</strong> (also called "Pairwise QF" or "Connection-Oriented Cluster Matching") is an evolution of quadratic funding that addresses its vulnerability to coordinated groups and Sybil attacks.
+                  </p>
+                  <div className="info-card" style={{ marginBottom: '24px' }}>
+                    <h4 style={{ margin: '0 0 12px 0', fontSize: '16px', fontWeight: '600' }}>The Core Innovation</h4>
+                    <p style={{ margin: 0, color: '#a1a1aa', lineHeight: 1.7 }}>
+                      Instead of just counting contributions, plural funding analyzes the <strong style={{ color: '#fafafa' }}>social connections between contributors</strong>. Contributions from people in different social clusters receive more matching than contributions from people who are closely connected—because diverse support is a stronger signal of genuine public value.
+                    </p>
+                  </div>
+                  <p style={{ fontSize: '17px', color: '#a1a1aa', lineHeight: 1.8, marginBottom: '24px' }}>
+                    This is part of a broader vision called <strong style={{ color: '#fafafa' }}>Plurality</strong>—using technology to strengthen democratic institutions and enable cooperation across difference.
+                  </p>
+                  <a href="https://www.plurality.net" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 20px', background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)', borderRadius: '8px', color: '#fafafa', fontWeight: '600', textDecoration: 'none', fontSize: '15px' }}>
+                    Read the Plurality Book →
+                  </a>
+                </section>
+              </div>
+            )}
+          </main>
+
+          <footer style={{ borderTop: '1px solid rgba(255,255,255,0.06)', padding: '32px 0', textAlign: 'center' }}>
+            <div className="container">
+              <p style={{ color: '#52525b', fontSize: '14px', margin: 0, lineHeight: 1.8 }}>
+                Based on research by Vitalik Buterin, Zoë Hitzig, and E. Glen Weyl<br />
+                <a href="https://wtfisqf.com" target="_blank" rel="noopener noreferrer" style={{ color: '#71717a' }}>wtfisqf.com</a> · <a href="https://www.radicalxchange.org" target="_blank" rel="noopener noreferrer" style={{ color: '#71717a' }}>RadicalxChange</a> · <a href="https://grants.gitcoin.co" target="_blank" rel="noopener noreferrer" style={{ color: '#71717a' }}>Gitcoin Grants</a>
+              </p>
+            </div>
+          </footer>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<QuadraticFundingSimulator />);
+  </script>
+</body>
+</html>
