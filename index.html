@@ -30,6 +30,7 @@
     .step-number { width: 32px; height: 32px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; color: #fff; }
     .info-card { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 20px; }
     .formula-display { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 16px 24px; font-family: 'JetBrains Mono', monospace; text-align: center; }
+    .scenario-card { background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.2); border-radius: 12px; padding: 24px; margin-bottom: 32px; }
     @media (max-width: 800px) {
       .main-grid { grid-template-columns: 1fr !important; }
     }
@@ -42,22 +43,22 @@
 
     const QuadraticFundingSimulator = () => {
       const [matchingPool, setMatchingPool] = useState(10000);
-      const [activeTab, setActiveTab] = useState('simulation');
+      const [activeTab, setActiveTab] = useState('howItWorks');
       
       const initialProjects = [
-        { id: 1, name: 'Community Garden', emoji: '🌻', description: 'Transform the vacant lot on Oak Street into a vibrant community garden with raised beds and gathering space.', color: '#22c55e' },
-        { id: 2, name: 'Playground Renovation', emoji: '🎠', description: 'Upgrade aging playground equipment, add accessibility features, and install soft-fall surfacing.', color: '#f59e0b' },
-        { id: 3, name: 'Street Lighting', emoji: '💡', description: 'Install energy-efficient solar-powered lights along main walking paths for safety.', color: '#3b82f6' },
-        { id: 4, name: 'Block Party Fund', emoji: '🎉', description: 'Annual neighborhood celebration with food, live music, and community activities.', color: '#ec4899' },
+        { id: 1, name: 'Hinterhof Garden', emoji: '🌻', description: 'Transform the inner courtyard into a shared garden with raised beds, seating areas, and a composting station.', color: '#22c55e' },
+        { id: 2, name: 'Spielplatz Renovation', emoji: '🎠', description: 'Upgrade the playground equipment in the courtyard and add accessible features for children of all abilities.', color: '#f59e0b' },
+        { id: 3, name: 'Treppenhaus Lighting', emoji: '💡', description: 'Install energy-efficient motion-sensor LED lights throughout all stairwells and common areas.', color: '#3b82f6' },
+        { id: 4, name: 'Hoffest Fund', emoji: '🎉', description: 'Annual courtyard celebration bringing together all residents with food, music, and activities for the building community.', color: '#ec4899' },
       ];
 
       const initialNeighbors = [
-        { id: 1, name: 'Maria', avatar: 'M', budget: 100, role: 'Teacher' },
-        { id: 2, name: 'James', avatar: 'J', budget: 50, role: 'Retired' },
-        { id: 3, name: 'Aisha', avatar: 'A', budget: 75, role: 'Nurse' },
-        { id: 4, name: 'Chen', avatar: 'C', budget: 200, role: 'Engineer' },
-        { id: 5, name: 'Rosa', avatar: 'R', budget: 25, role: 'Student' },
-        { id: 6, name: 'Dev', avatar: 'D', budget: 150, role: 'Designer' },
+        { id: 1, name: 'Sabine', avatar: 'S', budget: 100, role: 'Teacher' },
+        { id: 2, name: 'Klaus', avatar: 'K', budget: 50, role: 'Retired' },
+        { id: 3, name: 'Ayşe', avatar: 'A', budget: 75, role: 'Nurse' },
+        { id: 4, name: 'Maximilian', avatar: 'M', budget: 200, role: 'Engineer' },
+        { id: 5, name: 'Lena', avatar: 'L', budget: 25, role: 'Student' },
+        { id: 6, name: 'Tomasz', avatar: 'T', budget: 150, role: 'Designer' },
       ];
 
       const [contributions, setContributions] = useState({});
@@ -115,8 +116,8 @@
 
           <nav style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', position: 'sticky', top: 0, background: 'rgba(9,9,11,0.9)', backdropFilter: 'blur(12px)', zIndex: 100 }}>
             <div className="container" style={{ display: 'flex', gap: '8px', padding: '12px 24px' }}>
-              <button className={`tab-btn ${activeTab === 'simulation' ? 'active' : ''}`} onClick={() => setActiveTab('simulation')}>Simulation</button>
               <button className={`tab-btn ${activeTab === 'howItWorks' ? 'active' : ''}`} onClick={() => setActiveTab('howItWorks')}>How It Works</button>
+              <button className={`tab-btn ${activeTab === 'simulation' ? 'active' : ''}`} onClick={() => setActiveTab('simulation')}>Simulation</button>
               <button className={`tab-btn ${activeTab === 'deepDive' ? 'active' : ''}`} onClick={() => setActiveTab('deepDive')}>Deep Dive</button>
             </div>
           </nav>
@@ -124,6 +125,17 @@
           <main className="container" style={{ padding: '40px 24px 80px' }}>
             {activeTab === 'simulation' && (
               <>
+                {/* Scenario Introduction */}
+                <div className="scenario-card">
+                  <h3 style={{ margin: '0 0 12px 0', fontSize: '18px', fontWeight: '600', color: '#a78bfa' }}>The Scenario: Prenzlauer Berg Community Building Association</h3>
+                  <p style={{ margin: '0 0 16px 0', lineHeight: 1.8, color: '#a1a1aa', fontSize: '15px' }}>
+                    The residents of a community building on Kollwitzstraße in Berlin's Prenzlauer Berg district have established a neighborhood improvement fund. The building association (<em>Hausverwaltung</em>), local shop owners from Helmholtzplatz, and a district matching grant from the Bezirksamt Pankow have collectively contributed <strong style={{ color: '#fafafa' }}>$10,000 to a matching pool</strong>—funds specifically earmarked to amplify resident-driven initiatives. This matching pool does not go directly to projects; instead, it is distributed algorithmically based on how residents allocate their own contributions. The quadratic funding mechanism ensures that projects with broad community support receive proportionally more matching funds than those backed by only a few wealthy donors, thereby democratizing the allocation of shared resources.
+                  </p>
+                  <p style={{ margin: 0, lineHeight: 1.8, color: '#71717a', fontSize: '14px' }}>
+                    <strong style={{ color: '#a1a1aa' }}>Your task:</strong> Allocate each neighbor's budget across the four proposed projects and observe how the quadratic funding formula distributes the matching pool.
+                  </p>
+                </div>
+
                 <div className="glass" style={{ borderRadius: '16px', padding: '28px 32px', marginBottom: '32px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '24px' }}>
                     <div>
@@ -235,7 +247,7 @@
                         Quadratic funding mathematically optimizes for <strong style={{ color: '#fafafa' }}>collective preference</strong>. 
                         A project with <strong style={{ color: '#fafafa' }}>5 people contributing $10 each</strong> receives more matching than 
                         one with <strong style={{ color: '#fafafa' }}>1 person contributing $100</strong>—because 
-                        <span style={{ fontFamily: '"JetBrains Mono", monospace', color: '#3b82f6' }}> (5 × √10)² ≈ 158</span> is greater than 
+                        <span style={{ fontFamily: '"JetBrains Mono", monospace', color: '#3b82f6' }}> (5 × √10)² = 250</span> is greater than 
                         <span style={{ fontFamily: '"JetBrains Mono", monospace', color: '#3b82f6' }}> (√100)² = 100</span>. Try it above!
                       </p>
                     </div>
@@ -285,23 +297,89 @@
 
                 <section style={{ marginBottom: '48px' }}>
                   <h2 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '24px' }}>Quadratic vs Traditional Matching</h2>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                  
+                  <p style={{ fontSize: '16px', color: '#a1a1aa', lineHeight: 1.8, marginBottom: '24px' }}>
+                    Consider two projects competing for matching funds. Both raise exactly <strong style={{ color: '#fafafa' }}>$100 in direct contributions</strong>, but from very different donor bases:
+                  </p>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginBottom: '32px' }}>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '24px' }}>
+                      <h4 style={{ margin: '0 0 16px 0', color: '#f59e0b', fontSize: '16px' }}>🅰️ Project A: One Wealthy Donor</h4>
+                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '14px', padding: '16px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px' }}>
+                        <div style={{ color: '#71717a', marginBottom: '8px' }}>Contributors:</div>
+                        <div style={{ marginBottom: '16px', paddingLeft: '12px', borderLeft: '2px solid rgba(255,255,255,0.1)' }}>
+                          • Donor 1: <span style={{ color: '#fafafa' }}>$100</span>
+                        </div>
+                        <div style={{ color: '#71717a' }}>Total raised: <span style={{ color: '#fafafa' }}>$100</span></div>
+                        <div style={{ color: '#71717a' }}>Number of donors: <span style={{ color: '#fafafa' }}>1</span></div>
+                      </div>
+                    </div>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '24px' }}>
+                      <h4 style={{ margin: '0 0 16px 0', color: '#8b5cf6', fontSize: '16px' }}>🅱️ Project B: Ten Small Donors</h4>
+                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '14px', padding: '16px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px' }}>
+                        <div style={{ color: '#71717a', marginBottom: '8px' }}>Contributors:</div>
+                        <div style={{ marginBottom: '16px', paddingLeft: '12px', borderLeft: '2px solid rgba(255,255,255,0.1)' }}>
+                          • Donors 1-10: <span style={{ color: '#fafafa' }}>$10 each</span>
+                        </div>
+                        <div style={{ color: '#71717a' }}>Total raised: <span style={{ color: '#fafafa' }}>$100</span></div>
+                        <div style={{ color: '#71717a' }}>Number of donors: <span style={{ color: '#fafafa' }}>10</span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
                     <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '12px', padding: '24px' }}>
                       <h4 style={{ margin: '0 0 16px 0', color: '#ef4444', fontSize: '16px' }}>❌ Traditional 1:1 Matching</h4>
-                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '14px', marginBottom: '16px', padding: '12px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px' }}>
-                        <div style={{ marginBottom: '8px' }}><span style={{ color: '#71717a' }}>Project A:</span> 1 × $100 = <span style={{ color: '#ef4444' }}>$200 total</span></div>
-                        <div><span style={{ color: '#71717a' }}>Project B:</span> 10 × $10 = <span style={{ color: '#ef4444' }}>$200 total</span></div>
+                      <p style={{ margin: '0 0 16px 0', color: '#a1a1aa', fontSize: '14px', lineHeight: 1.6 }}>
+                        Every dollar donated is matched with one dollar from the pool. The formula is simple: <span style={{ fontFamily: '"JetBrains Mono", monospace', color: '#fafafa' }}>Match = Total Raised</span>
+                      </p>
+                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '13px', marginBottom: '16px', padding: '16px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px' }}>
+                        <div style={{ marginBottom: '16px', paddingBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                          <div style={{ color: '#f59e0b', marginBottom: '4px' }}>Project A:</div>
+                          <div style={{ color: '#71717a' }}>Raised: $100</div>
+                          <div style={{ color: '#71717a' }}>Match: $100</div>
+                          <div style={{ color: '#ef4444', fontWeight: '600' }}>Total: $200</div>
+                        </div>
+                        <div>
+                          <div style={{ color: '#8b5cf6', marginBottom: '4px' }}>Project B:</div>
+                          <div style={{ color: '#71717a' }}>Raised: $100</div>
+                          <div style={{ color: '#71717a' }}>Match: $100</div>
+                          <div style={{ color: '#ef4444', fontWeight: '600' }}>Total: $200</div>
+                        </div>
                       </div>
-                      <p style={{ margin: 0, color: '#a1a1aa', fontSize: '14px', lineHeight: 1.6 }}>Both projects receive equal funding despite vastly different community support. One wealthy individual has the same influence as ten community members.</p>
+                      <div style={{ background: 'rgba(239, 68, 68, 0.15)', padding: '12px', borderRadius: '8px', fontSize: '14px', color: '#fca5a5' }}>
+                        <strong>Result:</strong> Both projects receive identical funding. The number of supporters is irrelevant—one wealthy donor equals ten community members.
+                      </div>
                     </div>
+
                     <div style={{ background: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: '12px', padding: '24px' }}>
                       <h4 style={{ margin: '0 0 16px 0', color: '#22c55e', fontSize: '16px' }}>✓ Quadratic Funding</h4>
-                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '14px', marginBottom: '16px', padding: '12px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px' }}>
-                        <div style={{ marginBottom: '8px' }}><span style={{ color: '#71717a' }}>Project A:</span> (√100)² = <span style={{ color: '#22c55e' }}>100 score</span></div>
-                        <div><span style={{ color: '#71717a' }}>Project B:</span> (10×√10)² ≈ <span style={{ color: '#22c55e' }}>1000 score</span></div>
+                      <p style={{ margin: '0 0 16px 0', color: '#a1a1aa', fontSize: '14px', lineHeight: 1.6 }}>
+                        The matching amount is based on the <em>square of the sum of square roots</em>. The formula: <span style={{ fontFamily: '"JetBrains Mono", monospace', color: '#fafafa' }}>Score = (Σ√contribution)²</span>
+                      </p>
+                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: '13px', marginBottom: '16px', padding: '16px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px' }}>
+                        <div style={{ marginBottom: '16px', paddingBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                          <div style={{ color: '#f59e0b', marginBottom: '4px' }}>Project A:</div>
+                          <div style={{ color: '#71717a' }}>√$100 = 10</div>
+                          <div style={{ color: '#71717a' }}>Score: (10)² = <span style={{ color: '#fafafa' }}>100</span></div>
+                        </div>
+                        <div>
+                          <div style={{ color: '#8b5cf6', marginBottom: '4px' }}>Project B:</div>
+                          <div style={{ color: '#71717a' }}>10 × √$10 = 10 × 3.16 = 31.6</div>
+                          <div style={{ color: '#71717a' }}>Score: (31.6)² ≈ <span style={{ color: '#fafafa' }}>1,000</span></div>
+                        </div>
                       </div>
-                      <p style={{ margin: 0, color: '#a1a1aa', fontSize: '14px', lineHeight: 1.6 }}>Project B receives <strong style={{ color: '#fafafa' }}>10× more matching</strong> because it has broader community support. Democratic preferences are amplified.</p>
+                      <div style={{ background: 'rgba(34, 197, 94, 0.15)', padding: '12px', borderRadius: '8px', fontSize: '14px', color: '#86efac' }}>
+                        <strong>Result:</strong> Project B's score is <strong>10× higher</strong> than Project A's, earning 10× more matching funds—because it has broader community support.
+                      </div>
                     </div>
+                  </div>
+
+                  <div className="info-card" style={{ marginTop: '24px' }}>
+                    <h4 style={{ margin: '0 0 12px 0', fontSize: '16px', fontWeight: '600' }}>The Democratic Insight</h4>
+                    <p style={{ margin: 0, color: '#a1a1aa', lineHeight: 1.7 }}>
+                      Quadratic funding asks: <em>"How many people care about this?"</em> rather than <em>"How much money was raised?"</em> By taking square roots before summing, large donations are "compressed" (√$100 = 10) while small donations retain proportionally more influence (√$10 ≈ 3.16). When you then square the sum, projects with many small contributors dramatically outperform projects with few large donors—even when total contributions are identical.
+                    </p>
                   </div>
                 </section>
 
@@ -388,7 +466,7 @@
                       { name: 'Gitcoin Grants', stat: '$60M+ distributed', desc: 'The largest QF implementation, funding open-source software and Ethereum ecosystem projects since 2019.', url: 'https://grants.gitcoin.co' },
                       { name: 'clr.fund', stat: 'On-chain QF', desc: 'Permissionless, trustless QF protocol using zk-SNARKs for anti-collusion. Runs entirely on Ethereum.', url: 'https://clr.fund' },
                       { name: 'Optimism RetroPGF', stat: '$100M+ allocated', desc: 'Retroactive public goods funding for the Optimism ecosystem, combining QF principles with retroactive evaluation.', url: 'https://app.optimism.io/retropgf' },
-                      { name: 'Downtown Stimulus', stat: 'City-level QF', desc: 'Boulder, Colorado ran a QF experiment to fund local businesses and community projects.', url: 'https://downtownstimulus.com' }
+                      { name: 'Downtown Stimulus (Boulder, CO)', stat: '$30K+ distributed', desc: 'A pilot program that used quadratic funding to support local businesses in downtown Boulder during COVID-19, demonstrating QF viability for mainstream economic stimulus.', url: 'https://medium.com/@katiebrenjohnson/downtown-stimulus-program-review-e89f67e29f4f' }
                     ].map((item, i) => (
                       <a key={i} href={item.url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', padding: '24px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '12px', textDecoration: 'none' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
@@ -428,6 +506,7 @@
               <p style={{ color: '#52525b', fontSize: '14px', margin: 0, lineHeight: 1.8 }}>
                 Based on research by Vitalik Buterin, Zoë Hitzig, and E. Glen Weyl<br />
                 <a href="https://wtfisqf.com" target="_blank" rel="noopener noreferrer" style={{ color: '#71717a' }}>wtfisqf.com</a> · <a href="https://www.radicalxchange.org" target="_blank" rel="noopener noreferrer" style={{ color: '#71717a' }}>RadicalxChange</a> · <a href="https://grants.gitcoin.co" target="_blank" rel="noopener noreferrer" style={{ color: '#71717a' }}>Gitcoin Grants</a>
+                <br /><span style={{ color: '#52525b' }}>Site designed by </span><a href="https://paragraph.com/@the-therapeutic-properties-of-programming" target="_blank" rel="noopener noreferrer" style={{ color: '#71717a' }}>oordinal</a>
               </p>
             </div>
           </footer>
